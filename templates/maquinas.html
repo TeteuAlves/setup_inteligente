@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Máquinas{% endblock %}
+{% block page_title %}Máquinas{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h2>Máquinas cadastradas</h2>
+  <a href="{{ url_for('nova_maquina') }}" class="btn btn-primary">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><path d="M12 5v14M5 12h14"/></svg>
+    Nova Máquina
+  </a>
+</div>
+
+{% if maquinas %}
+<div class="nav-cards">
+  {% for m in maquinas %}
+  <a href="{{ url_for('detalhe_maquina', mid=m.id) }}" class="nav-card {% if m.ops_ativas and m.ops_ativas > 0 %}{% endif %}">
+    <div class="card-icon" style="background:#ede9fe">⚙️</div>
+    <span class="card-label">{{ m.codigo }}</span>
+    <span style="font-size:13px;font-weight:600;color:var(--texto)">{{ m.nome }}</span>
+    <span class="card-sub">
+      {% if m.ops_ativas and m.ops_ativas > 0 %}
+        🟢 {{ m.ops_ativas }} OP ativa
+      {% else %}
+        Sem OP ativa
+      {% endif %}
+    </span>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="7" width="20" height="15" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
+  <p>Nenhuma máquina cadastrada.</p>
+  <a href="{{ url_for('nova_maquina') }}" class="btn btn-primary">Cadastrar máquina</a>
+</div>
+{% endif %}
+{% endblock %}

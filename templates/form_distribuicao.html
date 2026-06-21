@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% block title %}Nova Distribuição{% endblock %}
+{% block page_title %}Nova Distribuição{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h2>Registrar Distribuição</h2>
+  <a href="{{ url_for('distribuicoes') }}" class="btn btn-outline btn-sm">← Histórico</a>
+</div>
+
+<div class="form-card" style="max-width:640px">
+  <form method="post" id="form-dist">
+
+    {# 1. Categoria #}
+    <div class="form-group">
+      <label style="font-size:16px;color:var(--azul)">O que está sendo distribuído? *</label>
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px">
+        {% for cat, icon, label in [('ferramenta','🔩','Ferramenta'),('subito','📌','Súbito'),('dispositivo','🖥️','Dispositivo'),('material','📦','Material')] %}
+        <label class="cat-btn" onclick="selecionarCategoria('{{ cat }}')">
+          <input type="radio" name="categoria" value="{{ cat }}" required style="display:none">
+          <div class="cat-card" id="cat-{{ cat }}">
+            <span style="font-size:28px">{{ icon }}</span>
+            <span style="font-weight:700;color:var(--azul)">{{ label }}</span>
+          </div>
+        </label>
+        {% endfor %}
+      </div>
+    </div>
+
+    {# 2. Item (dinâmico) #}
+    <div class="form-group" id="bloco-item" style="display:none">
+      <label>Selecionar item *</label>
+      <select name="item_id" id="sel-item" required>
+        <option value="">-- Selecione a categoria primeiro --</option>
+      </select>
+      <div id="info-item" style="font-size:13px;color:var(--cinza-4);margin-top:6px"></div>
+    </div>
+
+    {# 3. Quantidade (oculto para dispositivos) #}
+    <div class="form-group" id="bloco-qtd">
+      <label>Quantidade *</label>
+      <input type="number" name="quantidade" id="inp-qtd" min="1" value="1" required>
+    </div>
+
+    {# 4. Quem forneceu #}
+    <div class="form-group">
+      <label>Fornecido por (equipe setup) *</label>
+      <select name="fornecedor_id" required>
+        <option value="">-- Selecionar --</option>
+        {% for e in equipe %}
+        <option value="{{ e.id }}">{{ e.nome }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    {# 5. Operador (quem pegou) #}
+    <div class="form-group">
+      <label>Quem pegou o item? *</label>
+      <input type="text" name="operador" required placeholder="Nome do operador / número da máquina..."
+             autocomplete="off">
+    </div>
+
+    <div class="form-group">
+      <label>Observação</label>
+      <textarea name="observacao" placeholder="Observações opcionais..."></textarea>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-laranja" style="font-size:16px;padding:12px 28px">
+        📤 Registrar Distribuição
+      </button>
+      <a href="{{ url_for('distribuicoes') }}" class="btn btn-outline">Cancelar</a>
+    </div>
+  </form>
+</div>
+
+<style>
+.cat-card {
+  border: 2px solid var(--cinza-3);
+  border-radius: 10px;
+  padding: 14px;
+  text-align: center;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  transition: border-color .15s, background .15s;
+}
+.cat-card:hover { border-color: var(--azul); }
+.cat-card.selecionado { border-color: var(--laranja); background: var(--laranja-claro); }
+</style>
+
+<script>
+// Dados dos itens (pré-carregados)
+var DADOS = {
+  ferramenta:  {{ ferramentas | tojson }},
+  subito:      {{ subitos | tojson }},
+  dispositivo: {{ dispositivos | tojson }},
+  material:    {{ materiais | tojson }}
+};
+
+var categoriaAtual = null;
+
+function mostrarErro(title, text) {
+  if (typeof Swal !== 'undefined') {
+    Swal.fire({ icon: 'error', title: title, text: text });
+  } else {
+    window.alert(title + "\n" + text);
+  }
+}
+
+function selecionarCategoria(cat) {
+  categoriaAtual = cat;
+  // Marca o card visualmente
+  document.querySelectorAll('.cat-card').forEach(c => c.classList.remove('selecionado'));
+  document.getElementById('cat-' + cat).classList.add('selecionado');
+  // Marca o radio
+  document.querySelector('input[name=categoria][value="'+cat+'"]').checked = true;
+
+  // Monta o select de itens
+  var sel = document.getElementById('sel-item');
+  sel.innerHTML = '<option value="">-- Selecione --</option>';
+  var itens = DADOS[cat] || [];
+  itens.forEach(function(i) {
+    var disp = '';
+    var indisponivel = false;
+    if (cat === 'ferramenta' || cat === 'subito' || cat === 'material') {
+      disp = '  (estoque: ' + i.quantidade + ')';
+      indisponivel = Number(i.quantidade || 0) <= 0;
+    }
+    if (cat === 'dispositivo') {
+      disp = '  [' + i.status + ']';
+      indisponivel = i.status !== 'disponivel';
+    }
+    var opt = new Option(i.nome + disp + (indisponivel ? ' - indisponivel' : ''), i.id);
+    opt.disabled = indisponivel;
+    sel.appendChild(opt);
+  });
+
+  // Mostra bloco de item
+  document.getElementById('bloco-item').style.display = 'block';
+
+  // Para dispositivo, quantidade é sempre 1 e bloco fica desabilitado
+  if (cat === 'dispositivo') {
+    document.getElementById('inp-qtd').value = 1;
+    document.getElementById('inp-qtd').disabled = true;
+  } else {
+    document.getElementById('inp-qtd').disabled = false;
+    document.getElementById('inp-qtd').removeAttribute('max');
+  }
+
+  // Info do item selecionado
+  sel.onchange = function() {
+    var iid = parseInt(this.value);
+    var itm = DADOS[cat].find(x => x.id == iid);
+    var info = document.getElementById('info-item');
+    if (itm) {
+      if (cat === 'dispositivo') {
+        info.textContent = 'Status atual: ' + itm.status;
+        info.style.color = itm.status === 'disponivel' ? 'var(--verde)' : 'var(--vermelho)';
+      } else {
+        info.textContent = 'Estoque atual: ' + itm.quantidade + ' ' + (itm.unidade || 'un');
+        info.style.color = itm.quantidade > 0 ? 'var(--verde)' : 'var(--vermelho)';
+        document.getElementById('inp-qtd').max = itm.quantidade;
+      }
+    } else {
+      info.textContent = '';
+      document.getElementById('inp-qtd').removeAttribute('max');
+    }
+  };
+}
+
+document.getElementById('form-dist').addEventListener('submit', function(e) {
+  var marcado = document.querySelector('input[name=categoria]:checked');
+  var cat = categoriaAtual || (marcado ? marcado.value : null);
+  var itemId = parseInt(document.getElementById('sel-item').value);
+  var item = (DADOS[cat] || []).find(x => x.id == itemId);
+  var qtd = cat === 'dispositivo' ? 1 : parseInt(document.getElementById('inp-qtd').value || '0');
+
+  if (!item) return;
+
+  if (cat === 'dispositivo' && item.status !== 'disponivel') {
+    e.preventDefault();
+    mostrarErro('Dispositivo indisponivel', 'Escolha um dispositivo disponivel.');
+    return;
+  }
+
+  if (cat !== 'dispositivo') {
+    var estoque = Number(item.quantidade || 0);
+    if (estoque <= 0 || qtd > estoque) {
+      e.preventDefault();
+      mostrarErro('Estoque insuficiente', 'Estoque disponivel: ' + estoque + '.');
+    }
+  }
+});
+</script>
+{% endblock %}

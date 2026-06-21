@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Setup Inteligente{% endblock %} | JBT MAREL</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles/base.css') }}">
+  {% block extra_css %}{% endblock %}
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+      <rect width="36" height="36" rx="8" fill="#F97316"/>
+      <rect x="7" y="14" width="22" height="3" rx="1.5" fill="white"/>
+      <rect x="7" y="20" width="22" height="3" rx="1.5" fill="white"/>
+      <rect x="7" y="8"  width="22" height="3" rx="1.5" fill="white"/>
+    </svg>
+    <div class="brand-text">
+      <span class="brand-name">JBT MAREL</span>
+      <span class="brand-sub">Setup Inteligente v2</span>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <a href="{{ url_for('dashboard') }}"
+       class="nav-item {% if request.endpoint == 'dashboard' %}active{% endif %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+        <rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+      </svg>
+      Dashboard
+    </a>
+
+    <div class="nav-section">Estoque</div>
+
+    <a href="{{ url_for('ferramentas') }}"
+       class="nav-item {% if 'ferramenta' in (request.endpoint or '') and 'op' not in (request.endpoint or '') %}active{% endif %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+      </svg>
+      Ferramentas
+    </a>
+
+    <a href="{{ url_for('subitos') }}"
+       class="nav-item {% if 'subito' in (request.endpoint or '') %}active{% endif %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/>
+        <line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>
+      Súbitos
+    </a>
+
+    <a href="{{ url_for('dispositivos') }}"
+       class="nav-item {% if 'dispositivo' in (request.endpoint or '') or 'armario' in (request.endpoint or '') or 'espaco' in (request.endpoint or '') %}active{% endif %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>
+      </svg>
+      Dispositivos
+    </a>
+
+    <a href="{{ url_for('materiais') }}"
+       class="nav-item {% if 'material' in (request.endpoint or '') %}active{% endif %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M5 8h14M5 8a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v0a2 2 0 0 1-2 2M5 8l1 10a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2L19 8"/>
+      </svg>
+      Materiais
+    </a>
+
+    <div class="nav-section">Operação</div>
+
+    <a href="{{ url_for('nova_distribuicao') }}"
+       class="nav-item {% if 'distribuicao' in (request.endpoint or '') and 'nova' in (request.endpoint or '') %}active{% endif %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M5 12h14M12 5l7 7-7 7"/>
+      </svg>
+      Nova Distribuição
+    </a>
+
+    <a href="{{ url_for('distribuicoes') }}"
+       class="nav-item {% if request.endpoint == 'distribuicoes' %}active{% endif %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+      </svg>
+      Histórico
+      <span class="badge-nav" id="alert-badge"></span>
+    </a>
+
+    <a href="{{ url_for('maquinas') }}"
+       class="nav-item {% if 'maquina' in (request.endpoint or '') or 'ordem' in (request.endpoint or '') %}active{% endif %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="2" y="7" width="20" height="15" rx="2"/>
+        <path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>
+        <line x1="12" y1="12" x2="12" y2="16"/><line x1="10" y1="14" x2="14" y2="14"/>
+      </svg>
+      Máquinas
+    </a>
+
+    <div class="nav-section">Config</div>
+
+    <a href="{{ url_for('armarios') }}"
+       class="nav-item {% if request.endpoint == 'armarios' %}active{% endif %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="2" y="2" width="20" height="20" rx="2"/><line x1="12" y1="2" x2="12" y2="22"/>
+      </svg>
+      Armários
+    </a>
+  </nav>
+
+  <div class="sidebar-footer">v2.0 &copy; 2025 JBT MAREL</div>
+</aside>
+
+<main class="main-content">
+  <header class="topbar">
+    <h1 class="page-title">{% block page_title %}{% endblock %}</h1>
+    <div class="topbar-right">
+      <span class="topbar-date" id="topbar-clock"></span>
+    </div>
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div id="flash-data" style="display:none"
+         data-messages="{{ messages | tojson | e }}"></div>
+    {% endif %}
+  {% endwith %}
+
+  <div class="content-body">
+    {% block content %}{% endblock %}
+  </div>
+</main>
+
+<script>
+// Clock
+(function() {
+  var el = document.getElementById('topbar-clock');
+  function update() {
+    if (!el) return;
+    var d = new Date();
+    var dias = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+    var meses = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+    el.textContent = dias[d.getDay()] + ', ' +
+      String(d.getDate()).padStart(2,'0') + ' ' + meses[d.getMonth()] + ' · ' +
+      String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+  }
+  update();
+  setInterval(update, 30000);
+})();
+
+// Flash → SweetAlert2
+(function() {
+  var el = document.getElementById('flash-data');
+  if (!el) return;
+  var msgs = JSON.parse(el.dataset.messages || '[]');
+  msgs.forEach(function(m) {
+    var cat = m[0] === 'success' ? 'success' : m[0] === 'error' ? 'error' : 'info';
+    Swal.fire({ icon: cat, title: m[1], timer: 2800, showConfirmButton: false,
+                toast: true, position: 'top-end' });
+  });
+})();
+
+// Badge de alertas
+fetch('/api/alertas/count').then(r => r.json()).then(d => {
+  var badge = document.getElementById('alert-badge');
+  if (badge && d.count > 0) {
+    badge.textContent = d.count;
+    badge.style.display = 'inline-block';
+  }
+});
+
+// ── SweetAlert confirm global ─────────────────────────────────
+// Uso: <form data-confirm="Mensagem aqui"> — substitui todos os confirm() nativos
+document.addEventListener('submit', function(e) {
+  var form = e.target;
+  var msg = form.getAttribute('data-confirm');
+  if (!msg) return; // sem atributo = deixa passar normal
+
+  e.preventDefault();
+
+  if (typeof Swal === 'undefined') {
+    if (window.confirm(msg)) HTMLFormElement.prototype.submit.call(form);
+    return;
+  }
+
+  var isDelete  = msg.toLowerCase().includes('excluir') || msg.toLowerCase().includes('remover');
+  var isDevol   = msg.toLowerCase().includes('devolvido') || msg.toLowerCase().includes('devolver');
+  var isCancel  = msg.toLowerCase().includes('cancelar');
+
+  var icon      = isDelete ? 'warning' : isDevol ? 'question' : isCancel ? 'warning' : 'question';
+  var confirmBg = isDelete || isCancel ? '#dc2626' : '#16a34a';
+  var confirmTx = isDelete ? 'Sim, excluir' : isDevol ? 'Sim, devolver' : isCancel ? 'Sim, cancelar' : 'Confirmar';
+
+  Swal.fire({
+    title: 'Tem certeza?',
+    text: msg,
+    icon: icon,
+    showCancelButton: true,
+    confirmButtonColor: confirmBg,
+    cancelButtonColor: '#6b7280',
+    confirmButtonText: confirmTx,
+    cancelButtonText: 'Não, voltar',
+    reverseButtons: true,
+    focusCancel: true,
+  }).then(function(result) {
+    if (result.isConfirmed) {
+      HTMLFormElement.prototype.submit.call(form);
+    }
+  });
+});
+</script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

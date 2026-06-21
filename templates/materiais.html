@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Materiais{% endblock %}
+{% block page_title %}Materiais{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h2>Materiais de Distribuição</h2>
+  <a href="{{ url_for('novo_material') }}" class="btn btn-primary">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><path d="M12 5v14M5 12h14"/></svg>
+    Novo Material
+  </a>
+</div>
+
+{% if materiais %}
+<div class="table-wrapper">
+  <table>
+    <thead>
+      <tr>
+        <th>Código</th>
+        <th>Nome</th>
+        <th>Qtd</th>
+        <th>Mín.</th>
+        <th>Unid.</th>
+        <th>Status</th>
+        <th>Ações</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for m in materiais %}
+      <tr>
+        <td><code style="font-size:12px;background:var(--cinza-2);padding:2px 6px;border-radius:4px">{{ m.codigo }}</code></td>
+        <td><strong>{{ m.nome }}</strong>{% if m.descricao %}<br><span style="font-size:12px;color:var(--cinza-4)">{{ m.descricao[:60] }}</span>{% endif %}</td>
+        <td style="font-size:20px;font-weight:800;color:{% if m.quantidade == 0 %}var(--vermelho){% elif m.quantidade <= m.estoque_minimo %}var(--amarelo){% else %}var(--verde){% endif %}">{{ m.quantidade }}</td>
+        <td style="color:var(--cinza-4)">{{ m.estoque_minimo }}</td>
+        <td>{{ m.unidade }}</td>
+        <td>
+          {% if m.quantidade == 0 %}
+            <span class="badge badge-critico">Zerado</span>
+          {% elif m.quantidade <= m.estoque_minimo %}
+            <span class="badge badge-alerta">Baixo</span>
+          {% else %}
+            <span class="badge badge-ok">OK</span>
+          {% endif %}
+        </td>
+        <td>
+          <div style="display:flex;gap:6px">
+            <a href="{{ url_for('editar_material', mid=m.id) }}" class="btn btn-outline btn-sm">Editar</a>
+            <form method="post" action="{{ url_for('deletar_material', mid=m.id) }}"
+                  data-confirm="Excluir {{ m.nome }}? Esta ação não pode ser desfeita.">
+              <button type="submit" class="btn btn-danger btn-sm">✕</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="empty-state">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 8h14M5 8a2 2 0 0 1-2-2V6h18v0a2 2 0 0 1-2 2M5 8l1 10a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2L19 8"/></svg>
+  <p>Nenhum material cadastrado.</p>
+  <a href="{{ url_for('novo_material') }}" class="btn btn-primary">Cadastrar material</a>
+</div>
+{% endif %}
+{% endblock %}

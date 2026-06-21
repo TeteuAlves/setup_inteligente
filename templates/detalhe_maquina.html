@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}{{ maquina.nome }}{% endblock %}
+{% block page_title %}{{ maquina.codigo }} – {{ maquina.nome }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h2>Ordens de Produção / Programas</h2>
+  <div style="display:flex;gap:10px">
+    <a href="{{ url_for('editar_maquina', mid=maquina.id) }}" class="btn btn-outline btn-sm">✏️ Editar máquina</a>
+    <a href="{{ url_for('nova_ordem', mid=maquina.id) }}" class="btn btn-primary">
+      + Nova OP
+    </a>
+  </div>
+</div>
+
+<div class="filtros">
+  <form method="get" style="display:flex;gap:10px">
+    <select name="status" onchange="this.form.submit()">
+      <option value="">Todos os status</option>
+      <option value="em_andamento" {{ 'selected' if filtro_status == 'em_andamento' }}>Em andamento</option>
+      <option value="concluido"    {{ 'selected' if filtro_status == 'concluido' }}>Concluído</option>
+      <option value="cancelado"    {{ 'selected' if filtro_status == 'cancelado' }}>Cancelado</option>
+    </select>
+    <button type="submit" class="btn btn-outline btn-sm">Filtrar</button>
+  </form>
+</div>
+
+{% if ordens %}
+<div class="table-wrapper">
+  <table>
+    <thead>
+      <tr>
+        <th>OP</th>
+        <th>Programa</th>
+        <th>Responsável</th>
+        <th>Ferramentas</th>
+        <th>Status</th>
+        <th>Atualizado</th>
+        <th>Ações</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for o in ordens %}
+      <tr>
+        <td><strong>{{ o.numero_op or '—' }}</strong></td>
+        <td>{{ o.programa or '—' }}</td>
+        <td>{{ o.responsavel_nome or '—' }}</td>
+        <td style="font-weight:700">{{ o.total_ferramentas }}</td>
+        <td>
+          {% if o.status == 'em_andamento' %}
+            <span class="badge badge-aberto">Em andamento</span>
+          {% elif o.status == 'concluido' %}
+            <span class="badge badge-ok">Concluído</span>
+          {% else %}
+            <span class="badge badge-critico">Cancelado</span>
+          {% endif %}
+        </td>
+        <td style="font-size:12px;color:var(--cinza-4)">
+          {{ o.atualizado_em.strftime('%d/%m/%Y') if o.atualizado_em else '—' }}
+        </td>
+        <td>
+          <div style="display:flex;gap:6px">
+            <a href="{{ url_for('detalhe_ordem', oid=o.id) }}" class="btn btn-outline btn-sm">Ver</a>
+            <form method="post" action="{{ url_for('deletar_ordem', oid=o.id) }}"
+                  data-confirm="Excluir a OP {{ o.numero_op or o.programa }}? Todas as ferramentas vinculadas serão removidas.">
+              <button type="submit" class="btn btn-danger btn-sm">✕</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="empty-state">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2"/></svg>
+  <p>Nenhuma OP registrada para esta máquina.</p>
+  <a href="{{ url_for('nova_ordem', mid=maquina.id) }}" class="btn btn-primary">Criar primeira OP</a>
+</div>
+{% endif %}
+
+<div style="margin-top:16px">
+  <a href="{{ url_for('maquinas') }}" class="btn btn-outline btn-sm">← Todas as máquinas</a>
+</div>
+{% endblock %}

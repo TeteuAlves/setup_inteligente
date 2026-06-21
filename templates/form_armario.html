@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Editar' if item else 'Novo' }} Armário{% endblock %}
+{% block page_title %}{{ 'Editar Armário' if item else 'Novo Armário' }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h2>{{ 'Editar Armário: ' + item.codigo if item else 'Cadastrar Armário' }}</h2>
+  <a href="{{ url_for('armarios') }}" class="btn btn-outline btn-sm">← Voltar</a>
+</div>
+
+<div class="form-card">
+  <form method="post">
+    <div class="form-row">
+      <div class="form-group">
+        <label>Código do armário *</label>
+        <input type="text" name="codigo" required value="{{ item.codigo if item else '' }}"
+               placeholder="Ex: ARM-01, A, 1">
+      </div>
+      <div class="form-group">
+        <label>Descrição</label>
+        <input type="text" name="descricao" value="{{ item.descricao if item else '' }}"
+               placeholder="Ex: Armário ao lado da fresadora">
+      </div>
+    </div>
+
+    {% if not item %}
+    <div class="form-group">
+      <label>Espaços iniciais (opcional)</label>
+      <div id="espacos-init">
+        <div style="display:flex;gap:8px;margin-bottom:8px">
+          <input type="text" name="espacos" placeholder="Ex: Prateleira 1" style="flex:1">
+        </div>
+      </div>
+      <button type="button" onclick="addEspaco()" class="btn btn-outline btn-sm" style="margin-top:6px">
+        + Adicionar espaço
+      </button>
+      <p style="font-size:12px;color:var(--cinza-4);margin-top:6px">
+        Espaços são prateleiras, gavetas ou divisórias dentro do armário.
+      </p>
+    </div>
+    {% endif %}
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">{{ '💾 Salvar' if item else '✅ Cadastrar' }}</button>
+      <a href="{{ url_for('armarios') }}" class="btn btn-outline">Cancelar</a>
+    </div>
+  </form>
+</div>
+
+{# Gestão de espaços para armário já criado #}
+{% if item %}
+<div style="margin-top:24px">
+  <div class="page-header">
+    <h2>Espaços do armário {{ item.codigo }}</h2>
+  </div>
+
+  {% if espacos %}
+  <div class="table-wrapper" style="margin-bottom:20px">
+    <table>
+      <thead>
+        <tr><th>Espaço</th><th>Descrição</th><th>Ação</th></tr>
+      </thead>
+      <tbody>
+        {% for e in espacos %}
+        <tr>
+          <td><strong>{{ e.codigo }}</strong></td>
+          <td>{{ e.descricao or '—' }}</td>
+          <td>
+            <form method="post" action="{{ url_for('deletar_espaco', eid=e.id) }}"
+                  data-confirm="Remover o espaço {{ e.codigo }}? Os dispositivos nele perderão a localização.">
+              <button type="submit" class="btn btn-danger btn-sm">✕ Remover</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p style="color:var(--cinza-4);margin-bottom:16px">Nenhum espaço cadastrado ainda.</p>
+  {% endif %}
+
+  <div class="form-card" style="max-width:420px">
+    <h3 style="font-size:15px;font-weight:700;margin-bottom:14px;color:var(--azul)">Adicionar espaço</h3>
+    <form method="post" action="{{ url_for('add_espaco', aid=item.id) }}">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Código / Nome *</label>
+          <input type="text" name="codigo" required placeholder="Ex: Gaveta 1, Prateleira A">
+        </div>
+        <div class="form-group">
+          <label>Descrição</label>
+          <input type="text" name="descricao" placeholder="Opcional">
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm">+ Adicionar</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+<script>
+function addEspaco() {
+  var container = document.getElementById('espacos-init');
+  var div = document.createElement('div');
+  div.style = 'display:flex;gap:8px;margin-bottom:8px';
+  div.innerHTML = '<input type="text" name="espacos" placeholder="Ex: Gaveta 2" style="flex:1">' +
+    '<button type="button" onclick="this.parentElement.remove()" class="btn btn-danger btn-sm">✕</button>';
+  container.appendChild(div);
+}
+</script>
+{% endblock %}

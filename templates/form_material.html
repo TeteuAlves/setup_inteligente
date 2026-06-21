@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Editar' if item else 'Novo' }} Material{% endblock %}
+{% block page_title %}{{ 'Editar' if item else 'Novo' }} Material{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h2>{{ 'Editar Material' if item else 'Cadastrar Material' }}</h2>
+  <a href="{{ url_for('materiais') }}" class="btn btn-outline btn-sm">← Voltar</a>
+</div>
+
+<div class="form-card">
+  <form method="post">
+    <div class="form-row">
+      <div class="form-group">
+        <label>Nome *</label>
+        <input type="text" name="nome" required value="{{ item.nome if item else '' }}"
+               placeholder="Ex: Flap 40, Disco de corte 9''">
+      </div>
+      <div class="form-group">
+        <label>Código *</label>
+        <input type="text" name="codigo" required value="{{ item.codigo if item else '' }}"
+               placeholder="Ex: FLAP-40">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Quantidade</label>
+        <input type="number" name="quantidade" min="0" value="{{ item.quantidade if item else 0 }}">
+      </div>
+      <div class="form-group">
+        <label>Estoque mínimo</label>
+        <input type="number" name="estoque_minimo" min="0" value="{{ item.estoque_minimo if item else 5 }}">
+      </div>
+      <div class="form-group">
+        <label>Unidade</label>
+        <select name="unidade">
+          {% for u in ['un', 'pc', 'cx', 'kg', 'm', 'rolo', 'par'] %}
+          <option value="{{ u }}" {{ 'selected' if item and item.unidade == u else '' }}>{{ u }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Descrição</label>
+      <textarea name="descricao">{{ item.descricao if item else '' }}</textarea>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">{{ '💾 Salvar' if item else '✅ Cadastrar' }}</button>
+      <a href="{{ url_for('materiais') }}" class="btn btn-outline">Cancelar</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

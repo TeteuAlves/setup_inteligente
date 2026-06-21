@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Armários{% endblock %}
+{% block page_title %}Armários e Localização{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h2>Armários cadastrados</h2>
+  <a href="{{ url_for('novo_armario') }}" class="btn btn-primary">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><path d="M12 5v14M5 12h14"/></svg>
+    Novo Armário
+  </a>
+</div>
+
+{% if armarios %}
+<div class="table-wrapper">
+  <table>
+    <thead>
+      <tr>
+        <th>Código</th>
+        <th>Descrição</th>
+        <th>Dispositivos</th>
+        <th>Ações</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for a in armarios %}
+      <tr>
+        <td><strong style="font-size:16px">{{ a.codigo }}</strong></td>
+        <td>{{ a.descricao or '—' }}</td>
+        <td style="color:var(--cinza-5)">—</td>
+        <td>
+          <div style="display:flex;gap:6px">
+            <a href="{{ url_for('editar_armario', aid=a.id) }}" class="btn btn-outline btn-sm">Gerenciar espaços</a>
+            <form method="post" action="{{ url_for('deletar_armario', aid=a.id) }}"
+                  data-confirm="Excluir armário {{ a.codigo }}? Os dispositivos vinculados perderão a localização.">
+              <button type="submit" class="btn btn-danger btn-sm">✕</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="empty-state">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="20" height="20" rx="2"/></svg>
+  <p>Nenhum armário cadastrado.<br>Cadastre os armários para poder localizar dispositivos.</p>
+  <a href="{{ url_for('novo_armario') }}" class="btn btn-primary">Cadastrar armário</a>
+</div>
+{% endif %}
+{% endblock %}

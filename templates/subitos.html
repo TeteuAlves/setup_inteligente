@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Súbitos{% endblock %}
+{% block page_title %}Súbitos{% endblock %}
+
+{% block content %}
+<div class="stats-row">
+  <div class="stat-card">
+    <span class="stat-val">{{ resumo.total }}</span>
+    <span class="stat-label">Tipos cadastrados</span>
+  </div>
+  <div class="stat-card {% if resumo.baixo > 0 %}alerta{% else %}ok{% endif %}">
+    <span class="stat-val">{{ resumo.baixo }}</span>
+    <span class="stat-label">Estoque baixo</span>
+  </div>
+</div>
+
+<div class="page-header">
+  <h2>Súbitos Disponíveis</h2>
+  <a href="{{ url_for('novo_subito') }}" class="btn btn-primary">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><path d="M12 5v14M5 12h14"/></svg>
+    Novo Súbito
+  </a>
+</div>
+
+{% if subitos %}
+<div class="table-wrapper">
+  <table>
+    <thead>
+      <tr>
+        <th>Código</th>
+        <th>Nome</th>
+        <th>Disponíveis</th>
+        <th>Mínimo</th>
+        <th>Status</th>
+        <th>Ações</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in subitos %}
+      <tr>
+        <td><code style="font-size:12px;background:var(--cinza-2);padding:2px 6px;border-radius:4px">{{ s.codigo }}</code></td>
+        <td><strong>{{ s.nome }}</strong>{% if s.descricao %}<br><span style="font-size:12px;color:var(--cinza-4)">{{ s.descricao[:60] }}</span>{% endif %}</td>
+        <td style="font-size:22px;font-weight:800;color:{% if s.quantidade == 0 %}var(--vermelho){% elif s.quantidade <= s.estoque_minimo %}var(--amarelo){% else %}var(--verde){% endif %}">
+          {{ s.quantidade }}
+        </td>
+        <td style="color:var(--cinza-4)">{{ s.estoque_minimo }}</td>
+        <td>
+          {% if s.quantidade == 0 %}
+            <span class="badge badge-critico">Zerado</span>
+          {% elif s.quantidade <= s.estoque_minimo %}
+            <span class="badge badge-alerta">Baixo</span>
+          {% else %}
+            <span class="badge badge-ok">OK</span>
+          {% endif %}
+        </td>
+        <td>
+          <div style="display:flex;gap:6px;align-items:center">
+            <form method="post" action="{{ url_for('ajuste_subito', sid=s.id) }}">
+              <input type="hidden" name="delta" value="-1">
+              <button type="submit" class="btn btn-sm" style="background:var(--verm-claro);color:var(--vermelho);padding:4px 10px;font-size:17px;font-weight:700">−</button>
+            </form>
+            <form method="post" action="{{ url_for('ajuste_subito', sid=s.id) }}">
+              <input type="hidden" name="delta" value="1">
+              <button type="submit" class="btn btn-sm" style="background:var(--verde-claro);color:var(--verde);padding:4px 10px;font-size:17px;font-weight:700">+</button>
+            </form>
+            <a href="{{ url_for('editar_subito', sid=s.id) }}" class="btn btn-outline btn-sm">Editar</a>
+            <form method="post" action="{{ url_for('deletar_subito', sid=s.id) }}"
+                  data-confirm="Excluir {{ s.nome }}? Esta ação não pode ser desfeita.">
+              <button type="submit" class="btn btn-danger btn-sm">✕</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="empty-state">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/></svg>
+  <p>Nenhum súbito cadastrado.</p>
+  <a href="{{ url_for('novo_subito') }}" class="btn btn-primary">Cadastrar súbito</a>
+</div>
+{% endif %}
+{% endblock %}

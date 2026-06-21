@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Histórico de Distribuições{% endblock %}
+{% block page_title %}Histórico de Distribuições{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h2>Histórico de Distribuições</h2>
+  <a href="{{ url_for('nova_distribuicao') }}" class="btn btn-laranja">
+    📤 Nova Distribuição
+  </a>
+</div>
+
+<div class="filtros">
+  <form method="get" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+    <select name="status" onchange="this.form.submit()">
+      <option value="">Todos os status</option>
+      <option value="aberto"    {{ 'selected' if filtro_status == 'aberto' }}>Em aberto</option>
+      <option value="devolvido" {{ 'selected' if filtro_status == 'devolvido' }}>Devolvidos</option>
+    </select>
+    <select name="categoria" onchange="this.form.submit()">
+      <option value="">Todas as categorias</option>
+      <option value="ferramenta"  {{ 'selected' if filtro_categoria == 'ferramenta' }}>🔩 Ferramentas</option>
+      <option value="subito"      {{ 'selected' if filtro_categoria == 'subito' }}>📌 Súbitos</option>
+      <option value="dispositivo" {{ 'selected' if filtro_categoria == 'dispositivo' }}>🖥️ Dispositivos</option>
+      <option value="material"    {{ 'selected' if filtro_categoria == 'material' }}>📦 Materiais</option>
+    </select>
+    <input type="text" name="operador" placeholder="Buscar operador..."
+           value="{{ filtro_operador or '' }}">
+    <button type="submit" class="btn btn-outline btn-sm">Filtrar</button>
+    {% if filtro_status or filtro_categoria or filtro_operador %}
+    <a href="{{ url_for('distribuicoes') }}" class="btn btn-sm" style="background:var(--cinza-2);color:var(--cinza-5)">Limpar</a>
+    {% endif %}
+  </form>
+</div>
+
+{% if distribuicoes %}
+<div class="table-wrapper">
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Item</th>
+        <th>Categoria</th>
+        <th>Qtd</th>
+        <th>Operador</th>
+        <th>Fornecido por</th>
+        <th>Data saída</th>
+        <th>Status</th>
+        <th>Ação</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% set cat_icons = {'ferramenta': '🔩', 'subito': '📌', 'dispositivo': '🖥️', 'material': '📦'} %}
+      {% for d in distribuicoes %}
+      <tr>
+        <td style="color:var(--cinza-4);font-size:12px">#{{ d.id }}</td>
+        <td><strong>{{ d.item_nome or '—' }}</strong></td>
+        <td>{{ cat_icons.get(d.categoria, '') }} {{ d.categoria|capitalize }}</td>
+        <td style="font-weight:700">{{ d.quantidade }}</td>
+        <td>{{ d.operador }}</td>
+        <td>{{ d.fornecedor_nome }}</td>
+        <td style="font-size:12px;color:var(--cinza-4);white-space:nowrap">
+          {{ d.data_saida.strftime('%d/%m/%Y %H:%M') if d.data_saida else '—' }}
+        </td>
+        <td>
+          {% if d.categoria == 'material' %}
+            <span class="badge badge-ok">Sem devolução</span>
+          {% elif d.status == 'aberto' %}
+            <span class="badge badge-aberto">Em aberto</span>
+          {% else %}
+            <span class="badge badge-devol">✓ Devolvido</span>
+            {% if d.data_devolucao %}
+            <br><span style="font-size:11px;color:var(--cinza-4)">
+              {{ d.data_devolucao.strftime('%d/%m %H:%M') }}
+            </span>
+            {% endif %}
+          {% endif %}
+        </td>
+        <td>
+          {% if d.status == 'aberto' and d.categoria in ['ferramenta', 'subito', 'dispositivo'] %}
+          <form method="post" action="{{ url_for('devolver_item', did=d.id) }}"
+                data-confirm="Confirmar devolução de {{ d.quantidade }}x {{ d.item_nome or 'item' }} por {{ d.operador }}?">
+            <button type="submit" class="btn btn-verde btn-sm">✓ Devolver</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="empty-state">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+  <p>Nenhuma distribuição encontrada.</p>
+  <a href="{{ url_for('nova_distribuicao') }}" class="btn btn-laranja">Nova Distribuição</a>
+</div>
+{% endif %}
+{% endblock %}

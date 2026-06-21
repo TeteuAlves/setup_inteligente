@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% block title %}OP {{ ordem.numero_op or ordem.programa }}{% endblock %}
+{% block page_title %}OP {{ ordem.numero_op or ordem.programa }} – {{ ordem.maquina_nome }}{% endblock %}
+
+{% block content %}
+
+{# ── Cabeçalho da OP ── #}
+<div style="display:flex;gap:16px;margin-bottom:24px;flex-wrap:wrap">
+
+  <div class="form-card" style="flex:1;min-width:280px;padding:20px 24px">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px">
+      <div>
+        <span style="font-size:12px;color:var(--cinza-4);text-transform:uppercase;font-weight:600">Máquina</span>
+        <div style="font-size:20px;font-weight:800;color:var(--azul)">{{ ordem.maquina_codigo }} – {{ ordem.maquina_nome }}</div>
+      </div>
+      <div>
+        {% if ordem.status == 'em_andamento' %}
+          <span class="badge badge-aberto" style="font-size:13px;padding:5px 12px">Em andamento</span>
+        {% elif ordem.status == 'concluido' %}
+          <span class="badge badge-ok" style="font-size:13px;padding:5px 12px">✓ Concluído</span>
+        {% else %}
+          <span class="badge badge-critico" style="font-size:13px;padding:5px 12px">Cancelado</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:14px">
+      <div>
+        <span style="color:var(--cinza-4);font-size:12px">Programa</span>
+        <div style="font-weight:600">{{ ordem.programa or '—' }}</div>
+      </div>
+      <div>
+        <span style="color:var(--cinza-4);font-size:12px">Responsável</span>
+        <div style="font-weight:600">{{ ordem.responsavel_nome or '—' }}</div>
+      </div>
+      <div>
+        <span style="color:var(--cinza-4);font-size:12px">Criado em</span>
+        <div style="font-weight:600">{{ ordem.criado_em.strftime('%d/%m/%Y') if ordem.criado_em else '—' }}</div>
+      </div>
+      <div>
+        <span style="color:var(--cinza-4);font-size:12px">Ferramentas</span>
+        <div style="font-weight:600;font-size:18px;color:var(--azul)">{{ ferramentas_op|length }}</div>
+      </div>
+    </div>
+
+    {% if ordem.observacao %}
+    <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--cinza-2);font-size:13px;color:var(--cinza-5)">
+      {{ ordem.observacao }}
+    </div>
+    {% endif %}
+  </div>
+
+  {# Ações da OP #}
+  <div style="display:flex;flex-direction:column;gap:8px;min-width:160px">
+    <a href="{{ url_for('editar_ordem', oid=ordem.id) }}" class="btn btn-outline">✏️ Editar OP</a>
+    {% if ordem.status == 'em_andamento' %}
+    <form method="post" action="{{ url_for('mudar_status_ordem', oid=ordem.id) }}">
+      <input type="hidden" name="status" value="concluido">
+      <button type="submit" class="btn btn-verde" style="width:100%">✓ Concluir</button>
+    </form>
+    <form method="post" action="{{ url_for('mudar_status_ordem', oid=ordem.id) }}"
+          data-confirm="Cancelar a OP {{ ordem.numero_op or ordem.programa }}?">
+      <input type="hidden" name="status" value="cancelado">
+      <button type="submit" class="btn btn-danger" style="width:100%">✕ Cancelar</button>
+    </form>
+    {% elif ordem.status != 'em_andamento' %}
+    <form method="post" action="{{ url_for('mudar_status_ordem', oid=ordem.id) }}">
+      <input type="hidden" name="status" value="em_andamento">
+      <button type="submit" class="btn btn-primary" style="width:100%">↩ Reabrir</button>
+    </form>
+    {% endif %}
+    <a href="{{ url_for('detalhe_maquina', mid=ordem.maquina_id) }}" class="btn btn-outline btn-sm">← Voltar</a>
+  </div>
+</div>
+
+{# ── Lista de ferramentas da OP ── #}
+<div class="page-header">
+  <h2>Ferramentas desta OP</h2>
+</div>
+
+{# Formulário de adicionar ferramenta #}
+<div class="form-card" style="margin-bottom:20px;max-width:100%">
+  <h3 style="font-size:15px;font-weight:700;color:var(--azul);margin-bottom:14px">Adicionar ferramenta à OP</h3>
+  <form method="post" action="{{ url_for('add_ferramenta_op', oid=ordem.id) }}">
+    <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+      <div class="form-group" style="flex:2;min-width:180px;margin-bottom:0">
+        <label>Ferramenta cadastrada</label>
+        <select name="ferramenta_id">
+          <option value="">-- Selecionar do estoque --</option>
+          {% for f in ferramentas %}
+          <option value="{{ f.id }}">{{ f.nome }} ({{ f.codigo }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group" style="flex:2;min-width:160px;margin-bottom:0">
+        <label>Ou nome livre (sem cadastro)</label>
+        <input type="text" name="nome_livre" placeholder="Ex: Broca especial Ø12.7">
+      </div>
+      <div class="form-group" style="width:70px;margin-bottom:0">
+        <label>Qtd.</label>
+        <input type="number" name="quantidade" value="1" min="1">
+      </div>
+      <div class="form-group" style="flex:2;min-width:140px;margin-bottom:0">
+        <label>Obs.</label>
+        <input type="text" name="observacao" placeholder="Opcional">
+      </div>
+      <div style="padding-bottom:0">
+        <button type="submit" class="btn btn-primary">+ Adicionar</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+{% if ferramentas_op %}
+<div class="table-wrapper">
+  <table>
+    <thead>
+      <tr>
+        <th>Ferramenta</th>
+        <th>Qtd.</th>
+        <th>Observação</th>
+        <th>Ações</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for opf in ferramentas_op %}
+      <tr>
+        <td>
+          {% if opf.ferramenta_nome %}
+            <strong>{{ opf.ferramenta_nome }}</strong>
+            <span style="font-size:12px;color:var(--cinza-4)"> · {{ opf.ferramenta_codigo }}</span>
+          {% elif opf.nome_livre %}
+            {{ opf.nome_livre }}
+            <span style="font-size:11px;background:var(--cinza-2);border-radius:4px;padding:1px 5px;color:var(--cinza-4)">livre</span>
+          {% else %}—{% endif %}
+        </td>
+        <td style="font-weight:700">{{ opf.quantidade }}</td>
+        <td style="font-size:13px;color:var(--cinza-5)">{{ opf.observacao or '—' }}</td>
+        <td>
+          <div style="display:flex;gap:6px">
+            {# Modal inline de edição rápida #}
+            <button type="button" class="btn btn-outline btn-sm"
+                    onclick="abrirEdicao({{ opf.id }}, {{ opf.quantidade }}, '{{ (opf.observacao or '').replace("'", "\\'") }}')">
+              Editar
+            </button>
+            <form method="post" action="{{ url_for('excluir_ferramenta_op_route', opf_id=opf.id) }}"
+                  data-confirm="Remover {{ opf.ferramenta_nome or opf.nome_livre or 'este item' }} da OP?">
+              <input type="hidden" name="ordem_id" value="{{ ordem.id }}">
+              <button type="submit" class="btn btn-danger btn-sm">✕</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="empty-state">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+    <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+  </svg>
+  <p>Nenhuma ferramenta adicionada a esta OP ainda.</p>
+</div>
+{% endif %}
+
+{# ── Modal de edição inline ── #}
+<div id="modal-edit" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:999;align-items:center;justify-content:center">
+  <div style="background:#fff;border-radius:12px;padding:28px;width:420px;max-width:95vw">
+    <h3 style="font-size:16px;font-weight:700;color:var(--azul);margin-bottom:18px">Editar item da OP</h3>
+    <form method="post" id="form-edit-opf" action="">
+      <input type="hidden" name="ordem_id" value="{{ ordem.id }}">
+      <div class="form-group">
+        <label>Quantidade</label>
+        <input type="number" name="quantidade" id="edit-qtd" min="1">
+      </div>
+      <div class="form-group">
+        <label>Observação</label>
+        <input type="text" name="observacao" id="edit-obs" placeholder="...">
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">💾 Salvar</button>
+        <button type="button" class="btn btn-outline" onclick="fecharEdicao()">Cancelar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function abrirEdicao(opf_id, qtd, obs) {
+  document.getElementById('edit-qtd').value     = qtd;
+  document.getElementById('edit-obs').value     = obs;
+  document.getElementById('form-edit-opf').action = '/ordens/ferramentas/' + opf_id + '/editar';
+  var modal = document.getElementById('modal-edit');
+  modal.style.display = 'flex';
+}
+function fecharEdicao() {
+  document.getElementById('modal-edit').style.display = 'none';
+}
+document.getElementById('modal-edit').addEventListener('click', function(e) {
+  if (e.target === this) fecharEdicao();
+});
+</script>
+
+{% endblock %}

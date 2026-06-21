@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Editar' if item else 'Nova' }} Máquina{% endblock %}
+{% block page_title %}{{ 'Editar' if item else 'Nova' }} Máquina{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h2>{{ 'Editar Máquina' if item else 'Cadastrar Máquina' }}</h2>
+  <a href="{{ url_for('maquinas') }}" class="btn btn-outline btn-sm">← Voltar</a>
+</div>
+
+<div class="form-card">
+  <form method="post">
+    <div class="form-row">
+      <div class="form-group">
+        <label>Código *</label>
+        <input type="text" name="codigo" required value="{{ item.codigo if item else '' }}"
+               placeholder="Ex: DISC-01, FRES-02">
+      </div>
+      <div class="form-group">
+        <label>Nome *</label>
+        <input type="text" name="nome" required value="{{ item.nome if item else '' }}"
+               placeholder="Ex: Discovery, Fresadora 3X">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Descrição</label>
+      <textarea name="descricao" placeholder="Detalhes da máquina...">{{ item.descricao if item else '' }}</textarea>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">{{ '💾 Salvar' if item else '✅ Cadastrar' }}</button>
+      <a href="{{ url_for('maquinas') }}" class="btn btn-outline">Cancelar</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

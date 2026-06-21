@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+
+{# ── Linha de alerta se houver estoque crítico ── #}
+{% if resumo.alertas %}
+<div class="alerta-bar">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;flex-shrink:0">
+    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+    <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+  </svg>
+  Atenção: {{ resumo.alertas|length }} item(s) com estoque baixo!
+  &nbsp;<a href="{{ url_for('ferramentas') }}?tipo=" style="color:inherit;text-decoration:underline">Ver ferramentas</a>
+</div>
+{% endif %}
+
+{# ── Cards de acesso rápido ── #}
+<div class="nav-cards">
+
+  <a href="{{ url_for('ferramentas') }}" class="nav-card {% if resumo.ferramentas.baixo > 0 %}alerta{% endif %}">
+    <div class="card-icon" style="background:#dde8ff">🔩</div>
+    <span class="card-label">Ferramentas</span>
+    <span class="card-count">{{ resumo.ferramentas.total }}</span>
+    <span class="card-sub">
+      {% if resumo.ferramentas.baixo > 0 %}
+        ⚠️ {{ resumo.ferramentas.baixo }} estoque baixo
+      {% else %}
+        Tudo em ordem
+      {% endif %}
+    </span>
+  </a>
+
+  <a href="{{ url_for('subitos') }}" class="nav-card {% if resumo.subitos.baixo > 0 %}alerta{% endif %}">
+    <div class="card-icon" style="background:#f0fdf4">📌</div>
+    <span class="card-label">Súbitos</span>
+    <span class="card-count">{{ resumo.subitos.total }}</span>
+    <span class="card-sub">
+      {% if resumo.subitos.baixo > 0 %}
+        ⚠️ {{ resumo.subitos.baixo }} com pouco estoque
+      {% else %}
+        Tudo em ordem
+      {% endif %}
+    </span>
+  </a>
+
+  <a href="{{ url_for('dispositivos') }}" class="nav-card">
+    <div class="card-icon" style="background:#fff3eb">🖥️</div>
+    <span class="card-label">Dispositivos</span>
+    <span class="card-count">{{ resumo.dispositivos.total }}</span>
+    <span class="card-sub">{{ resumo.dispositivos.emprestados }} emprestados</span>
+  </a>
+
+  <a href="{{ url_for('materiais') }}" class="nav-card {% if resumo.materiais.baixo > 0 %}alerta{% endif %}">
+    <div class="card-icon" style="background:#fef9c3">📦</div>
+    <span class="card-label">Materiais</span>
+    <span class="card-count">{{ resumo.materiais.total }}</span>
+    <span class="card-sub">
+      {% if resumo.materiais.baixo > 0 %}
+        ⚠️ {{ resumo.materiais.baixo }} estoque baixo
+      {% else %}
+        Tudo em ordem
+      {% endif %}
+    </span>
+  </a>
+
+  <a href="{{ url_for('nova_distribuicao') }}" class="nav-card" style="border-color: var(--laranja)">
+    <div class="card-icon" style="background:#fff3eb">📤</div>
+    <span class="card-label" style="color:var(--laranja)">Distribuição</span>
+    <span class="card-count" style="color:var(--laranja)">{{ resumo.distribuicoes.hoje }}</span>
+    <span class="card-sub">movimentações hoje</span>
+  </a>
+
+  <a href="{{ url_for('distribuicoes') }}" class="nav-card">
+    <div class="card-icon" style="background:#f0fdf4">🕐</div>
+    <span class="card-label">Histórico</span>
+    <span class="card-count">{{ resumo.distribuicoes.abertos }}</span>
+    <span class="card-sub">itens em aberto</span>
+  </a>
+
+  <a href="{{ url_for('maquinas') }}" class="nav-card">
+    <div class="card-icon" style="background:#ede9fe">⚙️</div>
+    <span class="card-label">Máquinas</span>
+    <span class="card-count">{{ resumo.maquinas_ativas }}</span>
+    <span class="card-sub">com OP ativa</span>
+  </a>
+
+  <a href="{{ url_for('armarios') }}" class="nav-card">
+    <div class="card-icon" style="background:#f1f5f9">🗄️</div>
+    <span class="card-label">Armários</span>
+    <span class="card-count" id="count-armarios">—</span>
+    <span class="card-sub">cadastrados</span>
+  </a>
+
+</div>
+
+{# ── Últimas distribuições ── #}
+{% if resumo.ultimas_dist %}
+<div style="margin-top: 8px;">
+  <div class="page-header">
+    <h2>Últimas Distribuições</h2>
+    <a href="{{ url_for('nova_distribuicao') }}" class="btn btn-laranja">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><path d="M12 5v14M5 12h14"/></svg>
+      Nova Distribuição
+    </a>
+  </div>
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Item</th>
+          <th>Categoria</th>
+          <th>Operador</th>
+          <th>Fornecido por</th>
+          <th>Data</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in resumo.ultimas_dist %}
+        <tr>
+          <td><strong>{{ d.item_nome or '—' }}</strong></td>
+          <td>
+            {% set cat_icons = {'ferramenta': '🔩', 'subito': '📌', 'dispositivo': '🖥️', 'material': '📦'} %}
+            {{ cat_icons.get(d.categoria, '') }} {{ d.categoria|capitalize }}
+          </td>
+          <td>{{ d.operador }}</td>
+          <td>{{ d.fornecedor_nome }}</td>
+          <td style="white-space:nowrap;font-size:12px;color:var(--cinza-4)">
+            {{ d.data_saida.strftime('%d/%m/%Y %H:%M') if d.data_saida else '—' }}
+          </td>
+          <td>
+            {% if d.status == 'aberto' %}
+              <span class="badge badge-aberto">Em aberto</span>
+            {% else %}
+              <span class="badge badge-devol">Devolvido</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<script>
+// Conta armários via API simples
+fetch('/api/espacos/0').catch(() => {});
+// Conta armários — usa endpoint da lista
+(async () => {
+  try {
+    const r = await fetch('/armarios?_json=1');
+    // fallback: apenas mostra traço
+  } catch(e) {}
+  // Alternativa direta
+  document.getElementById('count-armarios').textContent = '{{ resumo.get("armarios_total", "—") }}';
+})();
+</script>
+
+{% endblock %}

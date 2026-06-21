@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Editar' if item else 'Novo' }} Dispositivo{% endblock %}
+{% block page_title %}{{ 'Editar' if item else 'Novo' }} Dispositivo{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h2>{{ 'Editar Dispositivo' if item else 'Cadastrar Dispositivo' }}</h2>
+  <a href="{{ url_for('dispositivos') }}" class="btn btn-outline btn-sm">← Voltar</a>
+</div>
+
+<div class="form-card">
+  <form method="post">
+    <div class="form-row">
+      <div class="form-group">
+        <label>Código do dispositivo *</label>
+        <input type="text" name="codigo" required value="{{ item.codigo if item else '' }}"
+               placeholder="Ex: DISP-001">
+      </div>
+      <div class="form-group">
+        <label>Nome *</label>
+        <input type="text" name="nome" required value="{{ item.nome if item else '' }}"
+               placeholder="Ex: Dispositivo fixação placa">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Descrição</label>
+      <textarea name="descricao" placeholder="Detalhes do dispositivo...">{{ item.descricao if item else '' }}</textarea>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>Armário</label>
+        <select name="armario_id" id="sel-armario" onchange="carregarEspacos(this.value)">
+          <option value="">-- Sem localização --</option>
+          {% for a in armarios %}
+          <option value="{{ a.id }}"
+            {% if item and item.armario_id == a.id %}selected{% endif %}>
+            {{ a.codigo }}{% if a.descricao %} – {{ a.descricao }}{% endif %}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Espaço / Prateleira / Gaveta</label>
+        <select name="espaco_id" id="sel-espaco">
+          <option value="">-- Selecione o armário primeiro --</option>
+          {% if item and item.espaco_id %}
+            {% for e in espacos %}
+              {% if e.armario_id == item.armario_id %}
+              <option value="{{ e.id }}" {{ 'selected' if e.id == item.espaco_id }}>
+                {{ e.codigo }}{% if e.descricao %} – {{ e.descricao }}{% endif %}
+              </option>
+              {% endif %}
+            {% endfor %}
+          {% endif %}
+        </select>
+      </div>
+    </div>
+
+    {% if not armarios %}
+    <div class="alerta-bar" style="margin-top:0;margin-bottom:14px">
+      ⚠️ Nenhum armário cadastrado ainda.
+      <a href="{{ url_for('novo_armario') }}" style="color:inherit;text-decoration:underline;margin-left:6px">Cadastrar armário</a>
+    </div>
+    {% endif %}
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">{{ '💾 Salvar' if item else '✅ Cadastrar' }}</button>
+      <a href="{{ url_for('dispositivos') }}" class="btn btn-outline">Cancelar</a>
+    </div>
+  </form>
+</div>
+
+<script>
+var ESPACO_ATUAL = {{ item.espaco_id if item and item.espaco_id else 'null' }};
+
+function carregarEspacos(armarioId) {
+  var sel = document.getElementById('sel-espaco');
+  sel.innerHTML = '<option value="">-- Carregando... --</option>';
+  if (!armarioId) {
+    sel.innerHTML = '<option value="">-- Sem espaço --</option>';
+    return;
+  }
+  fetch('/api/espacos/' + armarioId)
+    .then(r => r.json())
+    .then(data => {
+      sel.innerHTML = '<option value="">-- Selecione o espaço --</option>';
+      data.forEach(function(e) {
+        var label = e.codigo + (e.descricao ? ' – ' + e.descricao : '');
+        var opt = new Option(label, e.id, false, e.id == ESPACO_ATUAL);
+        sel.appendChild(opt);
+      });
+    });
+}
+
+// Carrega espaços ao abrir se já tiver armário selecionado
+window.addEventListener('DOMContentLoaded', function() {
+  var armSel = document.getElementById('sel-armario');
+  if (armSel.value) carregarEspacos(armSel.value);
+});
+</script>
+{% endblock %}
